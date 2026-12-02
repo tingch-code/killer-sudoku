@@ -1,0 +1,9 @@
+.git
+.github
+tools
+README.md
+Dockerfile
+.dockerignore
+.DS_Store
+__pycache__
+*.pyc
