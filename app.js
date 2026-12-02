@@ -38,6 +38,7 @@
     cageSummary: $("cageSummary"),
     puzzleTitle: $("puzzleTitle"),
     puzzleNumber: $("puzzleNumber"),
+    mobilePuzzleLabel: $("mobilePuzzleLabel"),
     difficultyBadge: $("difficultyBadge"),
     timerText: $("timerText"),
     progressText: $("progressText"),
@@ -51,6 +52,9 @@
     eraseBtn: $("eraseBtn"),
     undoBtn: $("undoBtn"),
     selectionReadout: $("selectionReadout"),
+    gameHeading: $("gameHeading"),
+    gameHeadingSide: $("gameHeadingSide"),
+    playToolbarRight: $("playToolbarRight"),
     coachCard: $("coachCard"),
     coachState: $("coachState"),
     hintIdle: $("hintIdle"),
@@ -102,6 +106,7 @@
   let numKeyEls = [];
   let activeCageHalo = null;
   let activeCageOutline = null;
+  let cageSumEls = new Map();
   let toastTimer = null;
   let tutorialPage = 0;
   let pendingConfirm = null;
@@ -389,15 +394,7 @@
 
       cell.append(value, notes);
 
-      if (anchors.has(i)) {
-        cell.classList.add("has-sum");
-        const cage = puzzle.cages[puzzle.cellCage[i]];
-        const sum = document.createElement("span");
-        sum.className = "cell-sum";
-        sum.textContent = String(cage.sum);
-        sum.setAttribute("aria-hidden", "true");
-        cell.append(sum);
-      }
+      if (anchors.has(i)) cell.classList.add("has-sum");
 
       cellEls.push(cell);
       fragment.append(cell);
@@ -457,7 +454,28 @@
     activeCageOutline.setAttribute("class", "cage-active-line");
     svg.append(activeCageOutline);
 
-    ui.board.append(fragment, svg);
+    // Cage sums live above the SVG border layer. Keeping them in a small
+    // overlay layer prevents a dashed cage edge from visually cutting through
+    // a sum such as 16 and making it read like 10.
+    const labelLayer = document.createElement("div");
+    labelLayer.className = "cage-label-layer";
+    labelLayer.setAttribute("aria-hidden", "true");
+    cageSumEls = new Map();
+    for (const cage of puzzle.cages) {
+      const anchor = Math.min.apply(null, cage.cells);
+      const row = Math.floor(anchor / 9);
+      const col = anchor % 9;
+      const label = document.createElement("span");
+      label.className = "cell-sum";
+      label.dataset.cage = String(cage.index);
+      label.textContent = String(cage.sum);
+      label.style.left = "calc(" + (col * 100) / 9 + "% + 4px)";
+      label.style.top = "calc(" + (row * 100) / 9 + "% + 2px)";
+      labelLayer.append(label);
+      cageSumEls.set(cage.index, label);
+    }
+
+    ui.board.append(fragment, svg, labelLayer);
     updateAllCells();
     paintBoard();
   }
@@ -601,6 +619,11 @@
       activeCageHalo.setAttribute("d", path);
       activeCageOutline.setAttribute("d", path);
     }
+
+    const activeCage = state.selected == null ? null : state.puzzle.cellCage[state.selected];
+    for (const [cageIndex, label] of cageSumEls) {
+      label.classList.toggle("is-active", cageIndex === activeCage);
+    }
   }
 
   /* ------------------------------------------------------------------ */
@@ -611,6 +634,7 @@
     const puzzle = state.puzzle;
     ui.puzzleTitle.textContent = puzzle.name;
     ui.puzzleNumber.textContent = String(puzzle.order + 1).padStart(2, "0");
+    ui.mobilePuzzleLabel.textContent = puzzle.name + " · " + puzzle.difficulty;
     ui.givenSummary.textContent = puzzle.raw.givens.length + " 个起点数字";
     ui.cageSummary.textContent = puzzle.cages.length + " 个笼子";
     ui.difficultyBadge.textContent = puzzle.difficulty;
@@ -2025,10 +2049,29 @@
   /* Boot                                                               */
   /* ------------------------------------------------------------------ */
 
+  function syncCompactChrome() {
+    const compact = window.matchMedia && window.matchMedia("(max-width: 940px)").matches;
+    if (compact) {
+      if (ui.gameHeadingSide.parentNode !== ui.playToolbarRight) {
+        ui.playToolbarRight.prepend(ui.gameHeadingSide);
+      }
+    } else if (ui.gameHeadingSide.parentNode !== ui.gameHeading) {
+      ui.gameHeading.append(ui.gameHeadingSide);
+    }
+  }
+
   function init() {
     const active =
       (store.activePuzzleId && puzzleById.get(store.activePuzzleId)) || puzzles[0];
     bindEvents();
+    syncCompactChrome();
+    const compactMedia = window.matchMedia
+      ? window.matchMedia("(max-width: 940px)")
+      : null;
+    if (compactMedia) {
+      if (compactMedia.addEventListener) compactMedia.addEventListener("change", syncCompactChrome);
+      else if (compactMedia.addListener) compactMedia.addListener(syncCompactChrome);
+    }
     const hadPriorProgress =
       Boolean(store.activePuzzleId) &&
       Boolean(store.saves[active.id]) &&

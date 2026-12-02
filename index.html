@@ -59,7 +59,7 @@
 
     <main class="layout">
       <section class="game-area" aria-label="数独棋盘">
-        <div class="game-heading">
+        <div class="game-heading" id="gameHeading">
           <div class="game-heading__main">
             <p class="section-kicker">PUZZLE <span id="puzzleNumber">01</span></p>
             <h1 id="puzzleTitle">晨光</h1>
@@ -71,7 +71,7 @@
               <span id="cageSummary">33 个笼子</span>
             </div>
           </div>
-          <div class="game-heading__side">
+          <div class="game-heading__side" id="gameHeadingSide">
             <div class="timer-chip" aria-label="用时">
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <circle cx="12" cy="13" r="8"/>
@@ -91,14 +91,15 @@
           <div class="play-toolbar">
             <div class="progress-wrap">
               <div class="progress-copy">
-                <span>盘面进度</span>
+                <span class="progress-label">盘面进度</span>
+                <span class="mobile-puzzle-label" id="mobilePuzzleLabel">晨光 · 入门</span>
                 <strong id="progressText">22 / 81</strong>
               </div>
               <div class="progress-track" aria-hidden="true">
                 <span id="progressFill"></span>
               </div>
             </div>
-            <div class="play-toolbar__right">
+            <div class="play-toolbar__right" id="playToolbarRight">
               <div class="micro-stat" title="被学习模式拦下的尝试">
                 <strong id="mistakeCount">0</strong><span>次被拦</span>
               </div>

@@ -564,6 +564,10 @@ kbd {
   transition: width 0.45s cubic-bezier(0.22, 0.8, 0.25, 1);
 }
 
+.mobile-puzzle-label {
+  display: none;
+}
+
 .play-toolbar__right {
   display: flex;
   align-items: center;
@@ -725,6 +729,7 @@ kbd {
   --cell-grid: #ded8cc;
   --cell-box: var(--line-strong);
   --cell-hover: #fbf5e9;
+  --cage-sum-bg: rgba(255, 253, 248, 0.94);
   position: relative;
   display: grid;
   scroll-margin-top: 16px;
@@ -755,6 +760,7 @@ kbd {
   --cell-grid: #ddcbab;
   --cell-box: #a0835e;
   --cell-hover: #f6ecd8;
+  --cage-sum-bg: rgba(251, 244, 231, 0.96);
   border-color: #876a45;
   box-shadow:
     0 0 0 4px rgba(134, 98, 52, 0.11),
@@ -900,13 +906,20 @@ kbd {
   animation: number-pop 0.26s cubic-bezier(0.2, 0.85, 0.3, 1.35);
 }
 
+.cage-label-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 7;
+  overflow: hidden;
+  pointer-events: none;
+}
+
 .cell-sum {
   position: absolute;
-  z-index: 3;
-  top: 2px;
-  left: 4px;
+  z-index: auto;
   padding: 0 2px;
   border-radius: 3px;
+  background: var(--cage-sum-bg);
   color: #805534;
   font-family: var(--font-body);
   font-size: clamp(8.5px, 0.98vw, 10px);
@@ -916,15 +929,10 @@ kbd {
   pointer-events: none;
 }
 
-.cell.is-cage .cell-sum {
-  background: rgba(255, 251, 241, 0.9);
+.cell-sum.is-active {
+  background: rgba(255, 251, 241, 0.98);
   color: var(--clay-deep);
-  box-shadow: 0 0 0 1px rgba(194, 91, 66, 0.08);
-}
-
-.cell.is-hint-cage .cell-sum,
-.cell.is-hint-target .cell-sum {
-  color: var(--clay-deep);
+  box-shadow: 0 0 0 1px rgba(194, 91, 66, 0.1);
 }
 
 .cell-notes {
@@ -3428,7 +3436,48 @@ kbd {
   }
 
   .game-heading {
+    display: none;
+  }
+
+  .play-toolbar__right {
+    gap: 7px;
+  }
+
+  .play-toolbar__right .game-heading__side {
+    gap: 6px;
     padding: 0;
+  }
+
+  .play-toolbar__right .timer-chip {
+    height: 29px;
+    padding: 0 9px;
+    font-size: 10px;
+  }
+
+  .play-toolbar__right .timer-chip svg {
+    width: 12px;
+    height: 12px;
+  }
+
+  .play-toolbar__right .icon-button {
+    width: 28px;
+    height: 28px;
+  }
+
+  .progress-label {
+    display: none;
+  }
+
+  .mobile-puzzle-label {
+    display: inline-block;
+    max-width: 62%;
+    overflow: hidden;
+    color: var(--ink-soft);
+    font-size: 10px;
+    font-weight: 650;
+    letter-spacing: 0.015em;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .side-area {
@@ -3468,13 +3517,13 @@ kbd {
 @media (max-width: 760px) {
   .app {
     width: calc(100% - 28px);
-    padding-top: 17px;
+    padding-top: 10px;
   }
 
   .topbar {
-    align-items: flex-start;
+    align-items: center;
     gap: 10px;
-    padding-bottom: 15px;
+    padding-bottom: 9px;
   }
 
   .brand {
@@ -3538,52 +3587,57 @@ kbd {
   }
 
   .layout {
-    margin-top: 19px;
+    margin-top: 12px;
   }
 
+  /* On phones the puzzle identity moves into the progress line and the
+     timer/restart controls move beside the hint button. This keeps the
+     complete board above the fold instead of spending a whole row on a
+     decorative heading. */
   .game-heading {
-    margin-bottom: 11px;
-    align-items: center;
+    display: none;
   }
 
-  .game-heading__main {
-    display: block;
+  .play-toolbar__right {
+    gap: 5px;
   }
 
-  .game-heading h1 {
-    font-size: 31px;
-    line-height: 1.08;
+  .play-toolbar__right .game-heading__side {
+    gap: 5px;
+    padding: 0;
   }
 
-  .section-kicker {
-    font-size: 7.5px;
-    margin-bottom: 3px;
-  }
-
-  .meta-line {
-    gap: 7px;
-    margin-top: 5px;
+  .play-toolbar__right .timer-chip {
+    height: 27px;
+    padding: 0 7px;
+    gap: 5px;
     font-size: 10px;
   }
 
-  .difficulty-badge {
-    height: 19px;
-    font-size: 9px;
+  .play-toolbar__right .timer-chip svg {
+    width: 12px;
+    height: 12px;
   }
 
-  .game-heading__side {
-    align-self: flex-end;
+  .play-toolbar__right .icon-button {
+    width: 27px;
+    height: 27px;
   }
 
-  .timer-chip {
-    height: 30px;
-    padding: 0 9px;
-    font-size: 10.5px;
+  .progress-label {
+    display: none;
   }
 
-  .icon-button {
-    width: 30px;
-    height: 30px;
+  .mobile-puzzle-label {
+    display: inline-block;
+    max-width: 62%;
+    overflow: hidden;
+    color: var(--ink-soft);
+    font-size: 10px;
+    font-weight: 650;
+    letter-spacing: 0.015em;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .play-card {
@@ -3640,7 +3694,7 @@ kbd {
   }
 
   .board {
-    width: min(100%, var(--play-width));
+    width: min(100%, var(--play-width), max(220px, calc(100dvh - 170px)));
     border-width: 1.5px;
   }
 
@@ -3663,7 +3717,7 @@ kbd {
   }
 
   .input-area {
-    width: min(100%, var(--play-width));
+    width: min(100%, var(--play-width), max(220px, calc(100dvh - 170px)));
     margin-top: 12px;
   }
 
