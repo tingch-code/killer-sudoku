@@ -112,6 +112,8 @@
   let pendingConfirm = null;
   let confettiFrame = 0;
   let completionTimer = null;
+  let boardSquareFrame = 0;
+  let boardResizeObserver = null;
 
   const state = {
     puzzle: null,
@@ -354,6 +356,68 @@
   /* Board construction                                                 */
   /* ------------------------------------------------------------------ */
 
+  // Render each cage's border inside that cage. Adjacent cages no longer
+  // share one dashed line, so it is visually unambiguous which cells belong
+  // together. The offset is expressed in SVG units (900 = board width).
+  function insetCageBoundaryPath(puzzle, cage, inset) {
+    const horizontal = new Map();
+    const vertical = new Map();
+    const add = (map, coord, from, to) => {
+      if (!map.has(coord)) map.set(coord, []);
+      map.get(coord).push([from, to]);
+    };
+
+    for (const cell of cage.cells) {
+      const row = Math.floor(cell / 9);
+      const col = cell % 9;
+      if (col > 0 && puzzle.cellCage[cell - 1] !== cage.index) {
+        add(vertical, col * 100 + inset, row * 100, (row + 1) * 100);
+      }
+      if (col < 8 && puzzle.cellCage[cell + 1] !== cage.index) {
+        add(vertical, (col + 1) * 100 - inset, row * 100, (row + 1) * 100);
+      }
+      if (row > 0 && puzzle.cellCage[cell - 9] !== cage.index) {
+        add(horizontal, row * 100 + inset, col * 100, (col + 1) * 100);
+      }
+      if (row < 8 && puzzle.cellCage[cell + 9] !== cage.index) {
+        add(horizontal, (row + 1) * 100 - inset, col * 100, (col + 1) * 100);
+      }
+    }
+
+    let d = "";
+    const appendRuns = (map, isHorizontal) => {
+      for (const [coord, intervals] of map) {
+        intervals.sort((a, b) => a[0] - b[0]);
+        let start = intervals[0][0];
+        let end = intervals[0][1];
+        const flush = () => {
+          let from = start;
+          let to = end;
+          if (from > 0) from += inset;
+          if (to < 900) to -= inset;
+          if (to <= from) return;
+          d += isHorizontal
+            ? "M" + from + " " + coord + "H" + to
+            : "M" + coord + " " + from + "V" + to;
+        };
+        for (let i = 1; i < intervals.length; i++) {
+          const [a, b] = intervals[i];
+          if (a <= end + 0.5) {
+            end = Math.max(end, b);
+          } else {
+            flush();
+            start = a;
+            end = b;
+          }
+        }
+        flush();
+      }
+    };
+    appendRuns(horizontal, true);
+    appendRuns(vertical, false);
+    return d;
+  }
+
   function buildBoard() {
     ui.board.replaceChildren();
     cellEls = [];
@@ -400,56 +464,29 @@
       fragment.append(cell);
     }
 
-    // Cage borders are merged into long dashed runs. This keeps the dash
-    // rhythm steady and makes the cage boundaries much easier to follow than
-    // a dozen one-cell line fragments. The heavy outer frame closes the
-    // board's perimeter.
-    let borderPath = "";
-    // Include one sentinel step past the final cell in each direction so a
-    // boundary run that reaches the right or bottom edge is still closed.
-    for (let row = 1; row <= 8; row++) {
-      let runStart = -1;
-      for (let col = 0; col <= 9; col++) {
-        const different =
-          col < 9 &&
-          puzzle.cellCage[(row - 1) * 9 + col] !== puzzle.cellCage[row * 9 + col];
-        if (different && runStart < 0) runStart = col;
-        if (!different && runStart >= 0) {
-          borderPath +=
-            "M" + runStart * 100 + " " + row * 100 + "H" + col * 100;
-          runStart = -1;
-        }
-      }
-    }
-    for (let col = 1; col <= 8; col++) {
-      let runStart = -1;
-      for (let row = 0; row <= 9; row++) {
-        const different =
-          row < 9 &&
-          puzzle.cellCage[row * 9 + col - 1] !== puzzle.cellCage[row * 9 + col];
-        if (different && runStart < 0) runStart = row;
-        if (!different && runStart >= 0) {
-          borderPath +=
-            "M" + col * 100 + " " + runStart * 100 + "V" + row * 100;
-          runStart = -1;
-        }
-      }
-    }
-
     const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     svg.setAttribute("class", "cage-overlay");
     svg.setAttribute("viewBox", "0 0 900 900");
     svg.setAttribute("preserveAspectRatio", "none");
     svg.setAttribute("aria-hidden", "true");
 
-    const border = document.createElementNS("http://www.w3.org/2000/svg", "path");
-    border.setAttribute("class", "cage-line");
-    border.setAttribute("d", borderPath);
-    svg.append(border);
-
+    // Halo first, then the separate cage dashes, then the active cage outline.
+    // This keeps the neighbouring dashed borders intact when a cage is chosen.
     activeCageHalo = document.createElementNS("http://www.w3.org/2000/svg", "path");
     activeCageHalo.setAttribute("class", "cage-active-halo");
     svg.append(activeCageHalo);
+
+    const inset = 5;
+    for (const cage of puzzle.cages) {
+      const path = insetCageBoundaryPath(puzzle, cage, inset);
+      if (!path) continue;
+      const border = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      border.setAttribute("class", "cage-line");
+      border.setAttribute("data-cage", String(cage.index));
+      border.setAttribute("d", path);
+      svg.append(border);
+    }
+
     activeCageOutline = document.createElementNS("http://www.w3.org/2000/svg", "path");
     activeCageOutline.setAttribute("class", "cage-active-line");
     svg.append(activeCageOutline);
@@ -478,6 +515,7 @@
     ui.board.append(fragment, svg, labelLayer);
     updateAllCells();
     paintBoard();
+    keepBoardSquare();
   }
 
   function selectedCagePath(cellIndex) {
@@ -2049,6 +2087,18 @@
   /* Boot                                                               */
   /* ------------------------------------------------------------------ */
 
+  function keepBoardSquare() {
+    window.cancelAnimationFrame(boardSquareFrame);
+    boardSquareFrame = window.requestAnimationFrame(() => {
+      if (!ui.board || !state.puzzle) return;
+      const rect = ui.board.getBoundingClientRect();
+      if (!rect.width) return;
+      if (Math.abs(rect.width - rect.height) > 0.5) {
+        ui.board.style.height = rect.width + "px";
+      }
+    });
+  }
+
   function syncCompactChrome() {
     const compact = window.matchMedia && window.matchMedia("(max-width: 940px)").matches;
     if (compact) {
@@ -2071,6 +2121,12 @@
     if (compactMedia) {
       if (compactMedia.addEventListener) compactMedia.addEventListener("change", syncCompactChrome);
       else if (compactMedia.addListener) compactMedia.addListener(syncCompactChrome);
+    }
+    window.addEventListener("resize", keepBoardSquare);
+    window.addEventListener("orientationchange", keepBoardSquare);
+    if (window.ResizeObserver) {
+      boardResizeObserver = new ResizeObserver(keepBoardSquare);
+      boardResizeObserver.observe(ui.board);
     }
     const hadPriorProgress =
       Boolean(store.activePuzzleId) &&

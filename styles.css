@@ -655,8 +655,9 @@ kbd {
 
 .key-cage {
   width: 22px;
-  height: 7px;
-  border-top: 2px dashed rgba(128, 82, 53, 0.8);
+  height: 5px;
+  border-top: 1.5px dashed rgba(128, 82, 53, 0.75);
+  border-bottom: 1.5px dashed rgba(128, 82, 53, 0.75);
 }
 
 .key-sum {
@@ -714,6 +715,7 @@ kbd {
 
 .board-frame {
   display: flex;
+  align-items: center;
   justify-content: center;
   padding: 0 1px;
 }
@@ -986,9 +988,9 @@ kbd {
 
 .cage-line {
   fill: none;
-  stroke: rgba(128, 82, 53, 0.8);
-  stroke-width: 2.2;
-  stroke-dasharray: 7 5;
+  stroke: rgba(128, 82, 53, 0.7);
+  stroke-width: 1.7;
+  stroke-dasharray: 6 4;
   stroke-linecap: round;
   stroke-linejoin: round;
   vector-effect: non-scaling-stroke;
