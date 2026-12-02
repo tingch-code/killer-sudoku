@@ -17,11 +17,11 @@
   --sage: #2c6f60;
   --sage-deep: #1f5247;
   --sage-soft: #e1ebe4;
-  --note: #4a7189;
-  --note-deep: #31556a;
-  --note-soft: #eaf2f6;
-  --note-wash: #eef5f8;
-  --note-line: #b2cad5;
+  --note: #a97442;
+  --note-deep: #6c4826;
+  --note-soft: #f7ecd6;
+  --note-wash: #fbf4e7;
+  --note-line: #dcc29d;
   --gold: #d4a548;
   --gold-soft: #f3e6c6;
   --cream: #fff8ea;
@@ -705,7 +705,7 @@ kbd {
 
 .board-mode.is-note-mode i {
   background: var(--note);
-  box-shadow: 0 0 0 3px rgba(74, 113, 137, 0.1);
+  box-shadow: 0 0 0 3px rgba(139, 101, 52, 0.11);
 }
 
 .board-frame {
@@ -745,19 +745,19 @@ kbd {
 }
 
 .board.is-note-mode {
-  --cell-fill: #edf4f7;
-  --cell-peer: #e5eef2;
-  --cell-cage: #eee9e4;
-  --cell-cage-empty: #f7ddd5;
-  --cell-cage-filled: #e6eeef;
-  --cell-same: #d7e7ea;
-  --cell-selected: #f2e1ce;
-  --cell-grid: #c8d8dd;
-  --cell-box: #7f9aa4;
-  --cell-hover: #e3eef2;
-  border-color: #557881;
+  --cell-fill: #f8eed8;
+  --cell-peer: #f2e6cf;
+  --cell-cage: #f3e7cf;
+  --cell-cage-empty: #f7d9cd;
+  --cell-cage-filled: #eee3d1;
+  --cell-same: #eedfc0;
+  --cell-selected: #f5e2c7;
+  --cell-grid: #ddcbab;
+  --cell-box: #a0835e;
+  --cell-hover: #f6ecd8;
+  border-color: #876a45;
   box-shadow:
-    0 0 0 4px rgba(74, 113, 137, 0.1),
+    0 0 0 4px rgba(134, 98, 52, 0.11),
     0 1px 0 rgba(255, 255, 255, 0.8) inset,
     0 18px 35px -22px rgba(33, 44, 36, 0.28);
 }
@@ -1074,14 +1074,14 @@ kbd {
   border-color: var(--note-line);
   background: var(--note-soft);
   color: var(--note-deep);
-  box-shadow: inset 0 0 0 1px rgba(74, 113, 137, 0.05), 0 2px 0 rgba(56, 64, 57, 0.03);
+  box-shadow: inset 0 0 0 1px rgba(139, 101, 52, 0.05), 0 2px 0 rgba(56, 64, 57, 0.03);
 }
 
 .num-key.is-note-mode:hover:not(:disabled) {
   border-color: var(--note);
-  background: #e0edf2;
+  background: #f2e4cc;
   transform: translateY(-2px);
-  box-shadow: 0 6px 15px rgba(74, 113, 137, 0.13);
+  box-shadow: 0 6px 15px rgba(139, 101, 52, 0.13);
 }
 
 .num-key.is-note-mode .num-key__digit {
@@ -1089,7 +1089,7 @@ kbd {
 }
 
 .num-key.is-note-mode .num-key__left {
-  color: #6d8f9c;
+  color: #997953;
 }
 
 .input-footer {
@@ -1170,7 +1170,7 @@ kbd {
 .mode-switch:has(#notesToggle[aria-pressed="true"]) {
   border-color: var(--note-line);
   background: var(--note-soft);
-  box-shadow: inset 0 0 0 1px rgba(74, 113, 137, 0.06);
+  box-shadow: inset 0 0 0 1px rgba(139, 101, 52, 0.06);
 }
 
 .mode-switch__button[aria-pressed="true"] {
@@ -1187,8 +1187,8 @@ kbd {
 
 #notesToggle[aria-pressed="true"] {
   background: var(--note);
-  color: #fbfdfd;
-  box-shadow: 0 2px 6px rgba(49, 85, 106, 0.2);
+  color: #fffaf0;
+  box-shadow: 0 2px 6px rgba(108, 72, 38, 0.2);
 }
 
 #notesToggle[aria-pressed="true"]:hover {
@@ -1287,7 +1287,7 @@ kbd {
 
 .selection-readout.is-note-mode .selection-dot {
   background: var(--note);
-  box-shadow: 0 0 0 3px rgba(74, 113, 137, 0.08);
+  box-shadow: 0 0 0 3px rgba(139, 101, 52, 0.10);
 }
 
 .selection-readout.is-note-mode strong {

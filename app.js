@@ -408,9 +408,11 @@
     // a dozen one-cell line fragments. The heavy outer frame closes the
     // board's perimeter.
     let borderPath = "";
+    // Include one sentinel step past the final cell in each direction so a
+    // boundary run that reaches the right or bottom edge is still closed.
     for (let row = 1; row <= 8; row++) {
       let runStart = -1;
-      for (let col = 0; col <= 8; col++) {
+      for (let col = 0; col <= 9; col++) {
         const different =
           col < 9 &&
           puzzle.cellCage[(row - 1) * 9 + col] !== puzzle.cellCage[row * 9 + col];
@@ -424,7 +426,7 @@
     }
     for (let col = 1; col <= 8; col++) {
       let runStart = -1;
-      for (let row = 0; row <= 8; row++) {
+      for (let row = 0; row <= 9; row++) {
         const different =
           row < 9 &&
           puzzle.cellCage[row * 9 + col - 1] !== puzzle.cellCage[row * 9 + col];
@@ -1750,12 +1752,12 @@
       title: "卡住时，先问「为什么」",
       body:
         "选中空格后按数字填入，错误答案会被学习模式温和拦下。" +
-        "按 <strong>N</strong> 或底部的「填数 / 笔记」开关切换模式；进入笔记模式时，<strong>整张棋盘会变成蓝色</strong>，数字只会记成候选。" +
+        "按 <strong>N</strong> 或底部的「填数 / 笔记」开关切换模式；进入笔记模式时，<strong>整张棋盘会变成笔记本般的暖杏色</strong>，数字只会记成候选。" +
         "按 <strong>H</strong> 让教练找出当前最容易的一步，每次提示都会写进右侧日志。",
       note: "手机上点棋盘右上角的灯泡按钮，也能请出教练。提示只展示数字、候选和推理，不会自动落子。真正的最后一步，永远留给你。",
       visual:
         '<div class="lesson-shortcuts">' +
-        '<div class="lesson-shortcut"><kbd>N</kbd><span>切换填数 / 笔记，笔记时整板变蓝</span></div>' +
+        '<div class="lesson-shortcut"><kbd>N</kbd><span>切换填数 / 笔记，笔记时整板变暖色</span></div>' +
         '<div class="lesson-shortcut"><kbd>H</kbd><span>让教练分析当前最易一步</span></div>' +
         '<div class="lesson-shortcut"><kbd>⌘Z</kbd><span>撤销上一次填入或笔记</span></div>' +
         '<div class="lesson-shortcut"><kbd>?</kbd><span>随时再看一遍这节教学</span></div>' +
