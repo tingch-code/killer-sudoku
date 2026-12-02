@@ -2,6 +2,8 @@
 
 一款为新手做的杀手数独（Killer Sudoku）：有分步教学、会解释原因的教练提示、实时推理日志，以及不会打断心流的容错操作。
 
+**在线玩：<https://tingch-code.github.io/killer-sudoku/>**
+
 ## 开始玩
 
 不用安装任何依赖，直接双击 `index.html`。如果想用本地服务器：
@@ -55,7 +57,7 @@ python3 -m http.server 8000
 
 ### GitHub Pages
 
-仓库根目录就是可发布目录，`.nojekyll` 已准备好。推送到 GitHub 后，在仓库的 **Settings → Pages** 选择 `Deploy from a branch`，分支选 `main`、目录选 `/ (root)` 即可。
+本仓库已发布在 <https://tingch-code.github.io/killer-sudoku/>。仓库根目录就是发布目录，`.nojekyll` 已准备好；在仓库的 **Settings → Pages** 中选择 `Deploy from a branch`、分支 `main`、目录 `/ (root)` 即可重新发布。
 
 ### Docker / 自有服务器
 
