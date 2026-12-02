@@ -14,6 +14,10 @@
   const MAX_LOGS = 120;
   const MAX_UNDO = 160;
   const TOAST_MS = 3000;
+  const COMPACT_CHROME_MEDIA =
+    "(max-width: 940px), (orientation: landscape) and (any-pointer: coarse)";
+  const LANDSCAPE_TOUCH_MEDIA =
+    "(orientation: landscape) and (any-pointer: coarse)";
   if (!E || !RAW_PUZZLES.length) {
     document.body.innerHTML =
       '<div style="padding:40px;font-family:sans-serif;line-height:1.7">游戏数据没有加载成功。请确认 data.js 与 index.html 在同一个文件夹中。</div>';
@@ -52,6 +56,9 @@
     eraseBtn: $("eraseBtn"),
     undoBtn: $("undoBtn"),
     selectionReadout: $("selectionReadout"),
+    playBody: document.querySelector(".play-body"),
+    boardFrame: document.querySelector(".board-frame"),
+    inputArea: document.querySelector(".input-area"),
     gameHeading: $("gameHeading"),
     gameHeadingSide: $("gameHeadingSide"),
     playToolbarRight: $("playToolbarRight"),
@@ -2091,6 +2098,28 @@
     window.cancelAnimationFrame(boardSquareFrame);
     boardSquareFrame = window.requestAnimationFrame(() => {
       if (!ui.board || !state.puzzle) return;
+      const landscape =
+        window.matchMedia && window.matchMedia(LANDSCAPE_TOUCH_MEDIA).matches;
+
+      if (landscape && ui.playBody && ui.boardFrame && ui.inputArea) {
+        const computed = window.getComputedStyle(ui.playBody);
+        const gap = parseFloat(computed.columnGap) || 14;
+        const railWidth = ui.inputArea.getBoundingClientRect().width;
+        const maxWidth = ui.playBody.clientWidth - railWidth - gap;
+        const absoluteTop =
+          ui.boardFrame.getBoundingClientRect().top + window.scrollY;
+        const maxHeight = window.innerHeight - absoluteTop - 16;
+        const size = Math.max(
+          140,
+          Math.floor(Math.min(maxWidth, maxHeight, 620))
+        );
+        const px = size + "px";
+        if (ui.board.style.width !== px) ui.board.style.width = px;
+        if (ui.board.style.height !== px) ui.board.style.height = px;
+        return;
+      }
+
+      if (ui.board.style.width) ui.board.style.width = "";
       const rect = ui.board.getBoundingClientRect();
       if (!rect.width) return;
       if (Math.abs(rect.width - rect.height) > 0.5) {
@@ -2100,7 +2129,8 @@
   }
 
   function syncCompactChrome() {
-    const compact = window.matchMedia && window.matchMedia("(max-width: 940px)").matches;
+    const compact =
+      window.matchMedia && window.matchMedia(COMPACT_CHROME_MEDIA).matches;
     if (compact) {
       if (ui.gameHeadingSide.parentNode !== ui.playToolbarRight) {
         ui.playToolbarRight.prepend(ui.gameHeadingSide);
@@ -2108,6 +2138,7 @@
     } else if (ui.gameHeadingSide.parentNode !== ui.gameHeading) {
       ui.gameHeading.append(ui.gameHeadingSide);
     }
+    keepBoardSquare();
   }
 
   function init() {
@@ -2116,7 +2147,7 @@
     bindEvents();
     syncCompactChrome();
     const compactMedia = window.matchMedia
-      ? window.matchMedia("(max-width: 940px)")
+      ? window.matchMedia(COMPACT_CHROME_MEDIA)
       : null;
     if (compactMedia) {
       if (compactMedia.addEventListener) compactMedia.addEventListener("change", syncCompactChrome);

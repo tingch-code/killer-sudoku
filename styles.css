@@ -4170,6 +4170,470 @@ kbd {
   }
 }
 
+/* Landscape touch layout: the board and shared number pad sit side by side.
+   Everything above the coach is kept compact so the whole board and the
+   keypad remain visible without scrolling on both phones and tablets. */
+@media (orientation: landscape) and (any-pointer: coarse) {
+  .app {
+    width: min(1240px, calc(100% - 20px));
+    padding-top: 7px;
+    padding-right: env(safe-area-inset-right);
+    padding-bottom: 14px;
+    padding-left: env(safe-area-inset-left);
+  }
+
+  .topbar {
+    gap: 10px;
+    padding-bottom: 7px;
+  }
+
+  .brand {
+    gap: 9px;
+  }
+
+  .brand-mark {
+    width: 27px;
+    height: 27px;
+    padding: 4px;
+    border-radius: 7px;
+  }
+
+  .brand-kicker {
+    display: none;
+  }
+
+  .brand-title {
+    font-size: 18px;
+  }
+
+  .brand-title em {
+    font-size: 13px;
+  }
+
+  .topbar-actions {
+    gap: 4px;
+    margin-top: 0;
+  }
+
+  .button {
+    min-height: 30px;
+    padding: 0 9px;
+    gap: 5px;
+    font-size: 10px;
+  }
+
+  .button svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  .button--dark {
+    min-height: 30px;
+    padding: 0 10px;
+  }
+
+  .button--dark svg {
+    display: none;
+  }
+
+  .layout {
+    gap: 12px;
+    margin-top: 8px;
+  }
+
+  .game-heading {
+    display: none;
+  }
+
+  /* The entrance animation translates the game area. Disable it here so the
+     first board measurement uses its final top and can claim every free pixel. */
+  .game-area {
+    animation: none;
+  }
+
+  .play-card {
+    padding: 9px 10px 10px;
+    border-radius: 18px;
+  }
+
+  .play-toolbar {
+    min-height: 26px;
+    margin-bottom: 6px;
+    gap: 8px;
+  }
+
+  .progress-wrap {
+    max-width: 230px;
+    min-width: 90px;
+  }
+
+  .progress-copy {
+    margin-bottom: 4px;
+    font-size: 9px;
+  }
+
+  .progress-copy strong {
+    font-size: 9px;
+  }
+
+  .progress-label {
+    display: none;
+  }
+
+  .mobile-puzzle-label {
+    display: inline-block;
+    max-width: 62%;
+    overflow: hidden;
+    color: var(--ink-soft);
+    font-size: 10px;
+    font-weight: 650;
+    letter-spacing: 0.015em;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .play-toolbar__right {
+    gap: 5px;
+  }
+
+  .play-toolbar__right .game-heading__side {
+    gap: 5px;
+    padding: 0;
+  }
+
+  .play-toolbar__right .timer-chip {
+    height: 27px;
+    padding: 0 7px;
+    gap: 5px;
+    font-size: 10px;
+  }
+
+  .play-toolbar__right .timer-chip svg {
+    width: 12px;
+    height: 12px;
+  }
+
+  .play-toolbar__right .icon-button {
+    width: 27px;
+    height: 27px;
+  }
+
+  .micro-stat {
+    display: none;
+  }
+
+  .hint-peek {
+    height: 27px;
+    padding: 0 7px;
+    font-size: 9.5px;
+  }
+
+  .hint-peek kbd {
+    display: none;
+  }
+
+  .board-key {
+    display: none;
+  }
+
+  .play-body {
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    gap: clamp(10px, 2vw, 18px);
+  }
+
+  .board-frame {
+    flex: 0 0 auto;
+    min-width: 0;
+    padding: 0;
+  }
+
+  .board {
+    width: min(var(--play-width), calc(100dvh - 120px));
+    max-width: 100%;
+    border-width: 1.5px;
+  }
+
+  /* Cell typography follows the board's height here, not the viewport width:
+     the board is deliberately smaller than the screen so the side pad fits. */
+  .cell-sum {
+    top: 1px;
+    left: 2px;
+    font-size: clamp(7px, 1.65dvh, 11px);
+  }
+
+  .cell-value {
+    font-size: clamp(15px, 5.4dvh, 32px);
+  }
+
+  .cell-notes {
+    inset: 1.5px;
+  }
+
+  .cell.has-sum .cell-notes {
+    padding-top: clamp(5px, 1.4dvh, 8px);
+  }
+
+  .cell-note {
+    font-size: clamp(6px, 1.55dvh, 9.5px);
+  }
+
+  .input-area {
+    --sidepad-width: clamp(106px, 25dvh, 150px);
+    flex: 0 0 var(--sidepad-width);
+    width: var(--sidepad-width);
+    min-width: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .number-pad {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+  }
+
+  .num-key {
+    width: 100%;
+    height: auto;
+    min-height: 0;
+    aspect-ratio: 1;
+    border-radius: 9px;
+  }
+
+  .num-key__left {
+    display: none;
+  }
+
+  .num-key__digit {
+    font-size: clamp(16px, 4.8dvh, 25px);
+  }
+
+  .input-footer {
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    flex-wrap: nowrap;
+    gap: 4px;
+    margin-top: 0;
+  }
+
+  .input-tools {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+    gap: 4px;
+  }
+
+  .mode-switch {
+    grid-column: 1 / -1;
+    width: 100%;
+  }
+
+  .mode-switch__button {
+    flex: 1 1 0;
+    min-height: 24px;
+    padding: 0 4px;
+    gap: 3px;
+    font-size: 9.5px;
+  }
+
+  .mode-switch__button svg {
+    width: 12px;
+    height: 12px;
+  }
+
+  .mode-switch__button kbd {
+    display: none;
+  }
+
+  .input-tools__divider {
+    display: none;
+  }
+
+  .tool-button {
+    width: 100%;
+    min-height: 26px;
+    padding: 0 4px;
+    justify-content: center;
+    gap: 4px;
+    font-size: 9px;
+  }
+
+  .tool-button kbd {
+    display: none;
+  }
+
+  .selection-readout {
+    display: none;
+  }
+
+  .board-note {
+    display: none;
+  }
+
+  /* Keep transient feedback out of the board's way. The right edge of a
+     landscape screen is always free once the pad sits beside the board. */
+  .toast {
+    right: 10px;
+    bottom: 10px;
+    left: auto;
+    max-width: min(320px, 34vw);
+    text-align: left;
+    transform: translateY(12px);
+  }
+
+  .toast.is-visible {
+    transform: translateY(0);
+  }
+
+  /* The tutorial is a one-time dialog, but it must also fit without
+     scrolling after the phone has been rotated to landscape. */
+  .tutorial-dialog {
+    width: min(780px, calc(100vw - 20px));
+    max-height: calc(100dvh - 16px);
+    padding: 13px 18px 10px;
+    border-radius: 18px;
+  }
+
+  .tutorial-dialog .dialog-close {
+    width: 26px;
+    height: 26px;
+  }
+
+  .tutorial-progress {
+    margin-top: 9px;
+    gap: 4px;
+  }
+
+  .tutorial-stage {
+    min-height: 0;
+    padding: 11px 0 9px;
+  }
+
+  .lesson {
+    grid-template-columns: minmax(0, 1.08fr) minmax(180px, 0.92fr);
+    gap: 20px;
+  }
+
+  .lesson__eyebrow {
+    margin-bottom: 7px;
+    font-size: 7.5px;
+  }
+
+  .lesson h2 {
+    margin-bottom: 8px;
+    font-size: clamp(21px, 3vw, 27px);
+    line-height: 1.25;
+  }
+
+  .lesson__lead {
+    margin-bottom: 8px;
+    font-size: 10.5px;
+    line-height: 1.62;
+  }
+
+  .lesson-note {
+    padding-top: 8px;
+    font-size: 9px;
+    line-height: 1.5;
+  }
+
+  .lesson__visual {
+    min-height: 150px;
+    padding: 12px;
+    border-radius: 13px;
+  }
+
+  .lesson-board {
+    width: min(150px, 100%);
+  }
+
+  .lesson-cell {
+    font-size: 19px;
+  }
+
+  .lesson-grid-nine {
+    width: min(160px, 100%);
+  }
+
+  .cage-lesson-wrap {
+    width: min(150px, 100%);
+  }
+
+  .cage-lesson-grid .lesson-cell {
+    font-size: 22px;
+  }
+
+  .lesson-caption {
+    bottom: 7px;
+    padding: 3px 7px;
+    font-size: 7.5px;
+  }
+
+  .lesson-formula__row {
+    font-size: 19px;
+  }
+
+  .lesson-combo-stack {
+    gap: 7px;
+  }
+
+  .lesson-combo {
+    gap: 9px;
+    padding: 8px 10px;
+  }
+
+  .lesson-combo__sum {
+    font-size: 20px;
+  }
+
+  .lesson-shortcut {
+    gap: 8px;
+    padding: 7px 9px;
+    font-size: 9px;
+  }
+
+  .lesson-shortcut kbd {
+    min-width: 22px;
+    height: 21px;
+  }
+
+  .tutorial-footer {
+    padding-top: 8px;
+  }
+
+  .tutorial-footer .button {
+    min-height: 29px;
+  }
+
+  .tutorial-skip {
+    margin-top: 5px;
+    font-size: 8.5px;
+  }
+}
+
+@media (orientation: landscape) and (any-pointer: coarse) and (max-height: 460px) {
+  .lesson {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+
+  .lesson__visual {
+    display: none;
+  }
+
+  .lesson__lead {
+    margin-bottom: 0;
+  }
+
+  .lesson-note {
+    margin-top: 8px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
