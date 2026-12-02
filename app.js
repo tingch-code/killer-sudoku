@@ -16,8 +16,9 @@
   const TOAST_MS = 3000;
   const COMPACT_CHROME_MEDIA =
     "(max-width: 940px), (orientation: landscape) and (any-pointer: coarse)";
-  const LANDSCAPE_TOUCH_MEDIA =
-    "(orientation: landscape) and (any-pointer: coarse)";
+  const SIDE_PAD_MEDIA =
+    "(orientation: landscape) and (any-pointer: coarse), " +
+    "(min-width: 1100px) and (orientation: landscape) and (any-pointer: fine)";
   if (!E || !RAW_PUZZLES.length) {
     document.body.innerHTML =
       '<div style="padding:40px;font-family:sans-serif;line-height:1.7">游戏数据没有加载成功。请确认 data.js 与 index.html 在同一个文件夹中。</div>';
@@ -2098,10 +2099,10 @@
     window.cancelAnimationFrame(boardSquareFrame);
     boardSquareFrame = window.requestAnimationFrame(() => {
       if (!ui.board || !state.puzzle) return;
-      const landscape =
-        window.matchMedia && window.matchMedia(LANDSCAPE_TOUCH_MEDIA).matches;
+      const sidePad =
+        window.matchMedia && window.matchMedia(SIDE_PAD_MEDIA).matches;
 
-      if (landscape && ui.playBody && ui.boardFrame && ui.inputArea) {
+      if (sidePad && ui.playBody && ui.boardFrame && ui.inputArea) {
         const computed = window.getComputedStyle(ui.playBody);
         const gap = parseFloat(computed.columnGap) || 14;
         const railWidth = ui.inputArea.getBoundingClientRect().width;
