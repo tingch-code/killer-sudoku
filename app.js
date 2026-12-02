@@ -46,6 +46,8 @@
     hintCount: $("hintCount"),
     numberPad: $("numberPad"),
     notesToggle: $("notesToggle"),
+    digitModeBtn: $("digitModeBtn"),
+    boardModeBadge: $("boardModeBadge"),
     eraseBtn: $("eraseBtn"),
     undoBtn: $("undoBtn"),
     selectionReadout: $("selectionReadout"),
@@ -527,6 +529,8 @@
       cell.classList.remove(
         "is-peer",
         "is-cage",
+        "is-cage-empty",
+        "is-cage-filled",
         "is-same",
         "is-selected",
         "is-hint-unit",
@@ -548,7 +552,10 @@
         const c = i % 9;
         const b = Math.floor(r / 3) * 3 + Math.floor(c / 3);
         if (r === row || c === col || b === box) cellEls[i].classList.add("is-peer");
-        if (state.puzzle.cellCage[i] === cage) cellEls[i].classList.add("is-cage");
+        if (state.puzzle.cellCage[i] === cage) {
+          cellEls[i].classList.add("is-cage");
+          cellEls[i].classList.add(state.board[i] ? "is-cage-filled" : "is-cage-empty");
+        }
         if (value && state.board[i] === value && i !== selected) cellEls[i].classList.add("is-same");
       }
       cellEls[selected].classList.add("is-selected");
@@ -646,7 +653,13 @@
       button.querySelector(".num-key__left").textContent = disabled ? "完成" : "剩 " + left;
       button.setAttribute(
         "aria-label",
-        "数字 " + digit + (disabled ? "，已全部填好" : "，还剩 " + left + " 个")
+        "数字 " +
+          digit +
+          (disabled
+            ? "，已全部填好"
+            : state.noteMode
+              ? "，添加为候选笔记"
+              : "，填入棋盘，还剩 " + left + " 个")
       );
     }
   }
@@ -659,24 +672,50 @@
     ui.progressFill.style.width = percent + "%";
     ui.mistakeCount.textContent = String(state.mistakes);
     ui.hintCount.textContent = String(state.hintsUsed);
-    ui.notesToggle.setAttribute("aria-pressed", state.noteMode ? "true" : "false");
-    const noteLabel = ui.notesToggle.querySelector("span");
-    if (noteLabel) noteLabel.textContent = state.noteMode ? "笔记中" : "笔记";
     ui.undoBtn.disabled = state.undoStack.length === 0 || state.solved;
     ui.quickHintBtn.disabled = state.solved;
     ui.hintBtn.disabled = state.solved;
+    applyInputMode();
     renderNumberPad();
     updateTimer();
   }
 
+  function applyInputMode() {
+    const note = Boolean(state.noteMode);
+    ui.board.classList.toggle("is-note-mode", note);
+    ui.numberPad.classList.toggle("is-note-mode", note);
+    ui.notesToggle.setAttribute("aria-pressed", note ? "true" : "false");
+    ui.digitModeBtn.setAttribute("aria-pressed", note ? "false" : "true");
+    ui.notesToggle.title = note ? "退出笔记模式（N）" : "笔记模式：数字写成候选（N）";
+    ui.digitModeBtn.title = note ? "切换到填数模式" : "填数模式：数字直接写入棋盘";
+    ui.boardModeBadge.classList.toggle("is-note-mode", note);
+    const label = ui.boardModeBadge.querySelector("b");
+    if (label) label.textContent = note ? "笔记模式" : "填数模式";
+    ui.board.setAttribute(
+      "aria-label",
+      note ? "9 乘 9 杀手数独棋盘，当前为笔记模式" : "9 乘 9 杀手数独棋盘，当前为填数模式"
+    );
+    ui.numberPad.setAttribute(
+      "aria-label",
+      note ? "数字键盘，当前为笔记模式" : "数字键盘，当前为填数模式"
+    );
+  }
+
   function renderSelectionReadout() {
     ui.selectionReadout.replaceChildren();
+    ui.selectionReadout.classList.toggle("is-note-mode", state.noteMode);
     const dot = document.createElement("span");
     dot.className = "selection-dot";
     ui.selectionReadout.append(dot);
 
     if (state.selected == null) {
-      ui.selectionReadout.append(document.createTextNode("选择一个空格开始"));
+      ui.selectionReadout.append(
+        document.createTextNode(
+          state.noteMode
+            ? "笔记模式 · 选择空格记录候选"
+            : "填数模式 · 选择一个空格开始"
+        )
+      );
       ui.selectionReadout.classList.remove("is-active");
       return;
     }
@@ -1241,13 +1280,16 @@
     saveCurrent();
   }
 
-  function toggleNoteMode() {
-    state.noteMode = !state.noteMode;
+  function setNoteMode(enabled) {
+    const next = Boolean(enabled);
+    if (state.noteMode === next) return;
+    state.noteMode = next;
     renderStats();
     renderSelectionReadout();
-    if (state.selected != null) {
-      updateCell(state.selected);
-    }
+  }
+
+  function toggleNoteMode() {
+    setNoteMode(!state.noteMode);
   }
 
   /* ------------------------------------------------------------------ */
@@ -1708,12 +1750,12 @@
       title: "卡住时，先问「为什么」",
       body:
         "选中空格后按数字填入，错误答案会被学习模式温和拦下。" +
-        "按 <strong>N</strong> 记候选笔记，按 <strong>H</strong> 让教练找出当前最容易的一步。" +
-        "每次提示都会写进右侧日志，方便回头复盘。",
+        "按 <strong>N</strong> 或底部的「填数 / 笔记」开关切换模式；进入笔记模式时，<strong>整张棋盘会变成蓝色</strong>，数字只会记成候选。" +
+        "按 <strong>H</strong> 让教练找出当前最容易的一步，每次提示都会写进右侧日志。",
       note: "手机上点棋盘右上角的灯泡按钮，也能请出教练。提示只展示数字、候选和推理，不会自动落子。真正的最后一步，永远留给你。",
       visual:
         '<div class="lesson-shortcuts">' +
-        '<div class="lesson-shortcut"><kbd>N</kbd><span>笔记模式，记录候选数字</span></div>' +
+        '<div class="lesson-shortcut"><kbd>N</kbd><span>切换填数 / 笔记，笔记时整板变蓝</span></div>' +
         '<div class="lesson-shortcut"><kbd>H</kbd><span>让教练分析当前最易一步</span></div>' +
         '<div class="lesson-shortcut"><kbd>⌘Z</kbd><span>撤销上一次填入或笔记</span></div>' +
         '<div class="lesson-shortcut"><kbd>?</kbd><span>随时再看一遍这节教学</span></div>' +
@@ -1814,7 +1856,8 @@
       if (Number.isInteger(digit)) enterSelectedDigit(digit, false);
     });
 
-    ui.notesToggle.addEventListener("click", toggleNoteMode);
+    ui.notesToggle.addEventListener("click", () => setNoteMode(!state.noteMode));
+    ui.digitModeBtn.addEventListener("click", () => setNoteMode(false));
     ui.eraseBtn.addEventListener("click", eraseSelected);
     ui.undoBtn.addEventListener("click", undo);
     ui.hintBtn.addEventListener("click", () => requestHint("coach"));

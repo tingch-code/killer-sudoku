@@ -118,6 +118,9 @@
           <div class="board-key" aria-label="棋盘图例">
             <span><i class="key-cage" aria-hidden="true"></i>虚线 = 笼子边界</span>
             <span><i class="key-sum" aria-hidden="true">12</i>左上角 = 笼内和</span>
+            <span class="board-mode" id="boardModeBadge" role="status" aria-live="polite">
+              <i aria-hidden="true"></i><b>填数模式</b>
+            </span>
           </div>
 
           <div class="board-frame">
@@ -132,21 +135,42 @@
             ></div>
           </div>
           <p class="sr-only" id="boardHelp">
-            使用方向键移动，数字键填入数字，N 切换笔记模式，退格键擦除，H 获取提示。
+            使用方向键移动，数字键填入数字。按 N 切换填数 / 笔记模式，笔记模式下整张棋盘会变成蓝色，数字只记录成候选。退格键擦除，H 获取提示。
           </p>
 
           <div class="input-area">
             <div class="number-pad" id="numberPad" aria-label="数字键盘"></div>
             <div class="input-footer">
               <div class="input-tools">
-                <button class="tool-button" id="notesToggle" type="button" aria-pressed="false" title="候选笔记（N）">
-                  <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="m4 20 4.2-1 10.7-10.7a2.1 2.1 0 0 0-3-3L5.2 16 4 20Z"/>
-                    <path d="m14.5 6.7 3 3"/>
-                  </svg>
-                  <span>笔记</span>
-                  <kbd>N</kbd>
-                </button>
+                <div class="mode-switch" role="group" aria-label="输入模式">
+                  <button
+                    class="mode-switch__button"
+                    id="digitModeBtn"
+                    type="button"
+                    aria-pressed="true"
+                    title="填数模式：数字直接写入棋盘"
+                  >
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M8 5h5v14M7 19h9"/>
+                    </svg>
+                    <span>填数</span>
+                  </button>
+                  <button
+                    class="mode-switch__button"
+                    id="notesToggle"
+                    type="button"
+                    aria-pressed="false"
+                    title="笔记模式：数字写成候选（N）"
+                  >
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="m4 20 4.2-1 10.7-10.7a2.1 2.1 0 0 0-3-3L5.2 16 4 20Z"/>
+                      <path d="m14.5 6.7 3 3"/>
+                    </svg>
+                    <span>笔记</span>
+                    <kbd>N</kbd>
+                  </button>
+                </div>
+                <span class="input-tools__divider" aria-hidden="true"></span>
                 <button class="tool-button" id="eraseBtn" type="button" title="擦除所选格（退格）">
                   <svg viewBox="0 0 24 24" aria-hidden="true">
                     <path d="m7 17 9.5-9.5a2.12 2.12 0 0 1 3 3L10 20H6l-3-3 3-3"/>
@@ -335,7 +359,7 @@
               <div class="shortcut-grid">
                 <span><kbd>↑ ↓ ← →</kbd> 移动选择</span>
                 <span><kbd>1–9</kbd> 填入数字</span>
-                <span><kbd>N</kbd> 笔记模式</span>
+                <span><kbd>N</kbd> 填数 / 笔记模式</span>
                 <span><kbd>⌫</kbd> 擦除</span>
                 <span><kbd>H</kbd> 教练提示</span>
                 <span><kbd>⌘ / Ctrl Z</kbd> 撤销</span>
