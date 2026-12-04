@@ -49,7 +49,7 @@ for (const raw of rawPuzzles) {
       fail("no hint returned with " + (81 - steps) + " cells left");
       break;
     }
-    counts[hint.kind] = (counts[hint.kind] || 0) + 1;
+    counts[hint.technique] = (counts[hint.technique] || 0) + 1;
     if (board[hint.cell] !== 0) fail("hint targeted a filled cell at " + hint.cell);
     if (hint.digit !== puzzle.solution[hint.cell]) {
       fail(
@@ -65,11 +65,23 @@ for (const raw of rawPuzzles) {
     }
     if (!hint.summary || !Array.isArray(hint.steps) || !hint.steps.length)
       fail("hint is missing its explanation");
+    if (hint.kind === "lookahead") {
+      if (hint.technique !== "假设排除")
+        fail("look-ahead hint still uses the vague technique: " + hint.technique);
+      if (!Array.isArray(hint.branches) || !hint.branches.length)
+        fail("look-ahead hint has no per-candidate contradiction branches");
+      for (const branch of hint.branches || []) {
+        if (!branch.text || !branch.contradiction)
+          fail("look-ahead branch is missing its contradiction text");
+        if (branch.digit === hint.digit)
+          fail("an eliminated branch uses the forced digit");
+      }
+    }
     board[hint.cell] = hint.digit;
     steps++;
   }
 
-  const usedFallback = counts.lookahead || 0;
+  const usedFallback = counts["假设排除"] || 0;
   console.log(
     `  ${puzzle.givens.size} givens · ${puzzle.cages.length} cages · ${steps} hint steps` +
       (usedFallback ? ` · ${usedFallback} look-ahead step(s)` : " · no look-ahead")

@@ -275,7 +275,7 @@
           <div class="notebook-panel" id="manualPanel" role="tabpanel" aria-labelledby="manualTab" hidden>
             <div class="manual-intro">
               <span>FIELD NOTES</span>
-              <p>四种足够应付大多数题目的基本功。看不懂时，先让教练演示一遍。</p>
+              <p>五种从基础到进阶的推理方法。看不懂时，先让教练演示一遍。</p>
             </div>
 
             <div class="manual-list">
@@ -354,6 +354,21 @@
                   <p class="manual-hint">教练偶尔还会使用「外余」视角：把跨出单元的笼子看作整体，算出单元外某些格子的总和。遇到时，提示会把算式逐步展开。</p>
                 </div>
               </details>
+
+              <details class="manual-item">
+                <summary>
+                  <span class="manual-index">05</span>
+                  <span class="manual-summary">
+                    <strong>假设排除</strong>
+                    <small>What-if elimination</small>
+                  </span>
+                  <span class="manual-plus" aria-hidden="true"></span>
+                </summary>
+                <div class="manual-body">
+                  <p>单步技巧都卡住时，选一个候选较少的空格，逐个假设它的数字。每假设一个，就继续做唯一候选、单元唯一和笼内组合；一旦某条分支让某格无候选、某个单元没位置，或某个笼子凑不出和，这个假设就被排除。</p>
+                  <p class="manual-hint">这不是“猜一个试试”：每个被排除的候选都要有具体矛盾。把所有其他候选都排除后，剩下的那个才是答案。教练会逐条列出每个失败分支卡住的位置。</p>
+                </div>
+              </details>
             </div>
 
             <div class="shortcut-sheet">
@@ -390,7 +405,7 @@
     <div class="tutorial-stage" id="tutorialStage" aria-live="polite"></div>
     <div class="tutorial-footer">
       <button class="button button--quiet" id="tutorialPrevBtn" type="button">上一步</button>
-      <span class="tutorial-count" id="tutorialCount">1 / 5</span>
+      <span class="tutorial-count" id="tutorialCount">1 / 6</span>
       <button class="button button--dark" id="tutorialNextBtn" type="button">继续</button>
     </div>
     <button class="tutorial-skip" id="tutorialSkipBtn" type="button">跳过教学，直接开始</button>

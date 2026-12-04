@@ -9,7 +9,7 @@
   const DIFFICULTY_NOTES = {
     入门: "充足的起点与轻巧的笼子，先熟悉规则。",
     进阶: "起点减少，开始真正用笼子与 45 法则推理。",
-    挑战: "只给四枚起点数字，留给耐心和推理。",
+    挑战: "起点很少，留给耐心和推理。",
   };
   const MAX_LOGS = 120;
   const MAX_UNDO = 160;
@@ -892,14 +892,16 @@
       : "";
 
     const fallbackMarkup = hint.isFallback
-      ? '<div class="hint-stale"><span>简单规则暂时找不到落点，这道题需要一点试探。</span></div>'
+      ? '<div class="hint-stale"><span>这一步需要分情况验证。下面的详细过程会逐条说明每个候选为什么失败。</span></div>'
       : "";
 
     const fillLabel = "填入 " + hint.digit;
     ui.hintResult.innerHTML =
       '<div class="hint-result__inner">' +
       '<div class="hint-meta">' +
-      '<span class="hint-kicker">当前最易一步</span>' +
+      '<span class="hint-kicker">' +
+      (hint.isFallback ? "需要逐项验证的一步" : "当前最易一步") +
+      "</span>" +
       '<span class="' +
       techClass.trim() +
       '">' +
@@ -924,7 +926,11 @@
       '<p class="hint-summary">' +
       escapeHtml(hint.summary) +
       "</p>" +
-      '<ol class="hint-steps">' +
+      fallbackMarkup +
+      (hint.steps.length > 5
+        ? '<p class="hint-scroll-note">详细验证过程 · 上下滚动查看全部候选</p>' +
+          '<ol class="hint-steps is-long" tabindex="0" aria-label="分情况验证的详细过程">'
+        : '<ol class="hint-steps">') +
       hint.steps.map((step) => "<li>" + escapeHtml(step) + "</li>").join("") +
       "</ol>" +
       '<div class="candidate-strip" aria-label="这一格的候选数字">' +
@@ -934,7 +940,6 @@
       (hint.equation
         ? '<div class="equation-card">' + escapeHtml(hint.equation) + "</div>"
         : "") +
-      fallbackMarkup +
       '<div class="hint-actions">' +
       '<button class="hint-action" type="button" data-hint-action="locate">在棋盘上定位</button>' +
       '<button class="hint-action hint-action--primary" type="button" data-hint-action="fill">' +
@@ -1818,7 +1823,24 @@
         "</div>",
     },
     {
-      eyebrow: "开始 · 05 / 使用教室",
+      eyebrow: "技巧 · 05 / 假设排除",
+      title: "单步走不通时，逐个排除",
+      body:
+        "选一个候选较少的空格，逐个假设它。每假设一个数字，就继续用唯一候选、单元唯一和笼内组合往后推；" +
+        "一旦某格没有候选、某个单元没有位置，或某个笼子凑不出和，这个假设就被排除。",
+      note: "这不是猜。每条失败分支都要指出具体矛盾；把所有其他候选都排除后，剩下的那个才是答案。",
+      visual:
+        '<div class="lesson-formula">' +
+        '<div class="lesson-formula__row"><span>R8C5 候选</span><strong>1 2 3 4 8 9</strong></div>' +
+        '<div class="lesson-formula__row"><span>假设 1</span><strong>笼子无解</strong></div>' +
+        '<div class="lesson-formula__row"><span>假设 2</span><strong>第 8 宫无位置</strong></div>' +
+        '<div class="lesson-formula__line"></div>' +
+        '<div class="lesson-formula__row"><span>只剩</span><strong>4</strong></div>' +
+        '<p>每条失败分支都要有具体矛盾，不能只写“试出来”。</p>' +
+        "</div>",
+    },
+    {
+      eyebrow: "开始 · 06 / 使用教室",
       title: "卡住时，先问「为什么」",
       body:
         "选中空格后按数字填入，错误答案会被学习模式温和拦下。" +

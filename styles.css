@@ -1669,6 +1669,38 @@ kbd {
   list-style: none;
 }
 
+.hint-scroll-note {
+  margin: -2px 0 8px;
+  color: rgba(247, 240, 226, 0.42);
+  font-size: 9px;
+  letter-spacing: 0.03em;
+}
+
+.hint-steps.is-long {
+  max-height: clamp(220px, 32vh, 320px);
+  overflow-y: auto;
+  padding-right: 8px;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(232, 202, 142, 0.35) transparent;
+  overscroll-behavior: contain;
+}
+
+.hint-steps.is-long:focus-visible {
+  outline: 1px solid rgba(232, 202, 142, 0.45);
+  outline-offset: 5px;
+  border-radius: 4px;
+}
+
+.hint-steps.is-long::-webkit-scrollbar {
+  width: 5px;
+}
+
+.hint-steps.is-long::-webkit-scrollbar-thumb {
+  border-radius: 99px;
+  background: rgba(232, 202, 142, 0.32);
+}
+
 .hint-steps li {
   position: relative;
   padding-left: 18px;
@@ -2478,7 +2510,7 @@ kbd {
 
 .tutorial-progress {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(6, 1fr);
   gap: 5px;
   margin: 17px 0 0;
 }

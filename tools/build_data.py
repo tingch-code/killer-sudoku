@@ -25,6 +25,12 @@ IDS = {
     "远山": "ridge",
     "潮汐": "tide",
     "星图": "starmap",
+    "竹影": "bamboo",
+    "溪桥": "brook",
+    "松风": "pine",
+    "归鸟": "homing",
+    "云海": "cloudsea",
+    "极光": "aurora",
 }
 
 

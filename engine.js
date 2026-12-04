@@ -3,8 +3,8 @@
  *
  * The engine only looks at the numbers the player has actually entered.  A
  * hint is a real deduction from the visible board, never a lookup into the
- * stored solution (the one deliberate exception is the explicitly-labelled
- * look-ahead fallback used by the hardest puzzles).
+ * stored solution.  The deepest technique, what-if elimination, proves every
+ * rejected candidate with a concrete propagation contradiction.
  */
 (function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory();
@@ -237,6 +237,8 @@
       const cageDigits = cage.cells
         .filter((p) => p !== cell && board[p])
         .map((p) => board[p]);
+      const peerDigits = maskDigits(peerUsed);
+      const cageExtra = cageDigits.filter((d) => !(peerUsed & BITS[d]));
       const cageBlocks = cageDigits.filter((d) => peerMask & BITS[d]);
       const peerAlone = popcount(peerMask) === 1;
       const excluded = DIGITS.filter((d) => !(candidates[cell] & BITS[d]));
@@ -247,13 +249,6 @@
         : "行、列、宫先排除了大部分数字；笼内已有 " +
           cageBlocks.join("、") +
           " 且不能重复，候选最终只剩 " +
-          digit +
-          "。";
-      const cageStep = peerAlone
-        ? "只看它所在的行、列和宫，1–9 中就已经有 8 个数字被排除；笼内不重复也与 " + digit + " 相容。"
-        : "它所在的行、列、宫先把候选缩小；同一笼中已有 " +
-          cageBlocks.join("、") +
-          "，笼内又不能重复，于是候选只剩 " +
           digit +
           "。";
       return {
@@ -277,11 +272,46 @@
             " 列与第 " +
             (b + 1) +
             " 宫。",
-          cageStep,
+          "这个位置所在的行、列、宫已经出现 " +
+            (peerDigits.length ? digitsLabel(peerDigits) : "暂无其他数字") +
+            "；" +
+            (cageExtra.length
+              ? "同一笼里还额外有 " + digitsLabel(cageExtra) + "，也不能重复；"
+              : "同一笼里没有额外的新数字；") +
+            "划掉这些数字后，只剩 " +
+            digit +
+            "。",
           "同一行、同一列、同一宫和同一笼子内都不能重复，所以这里填 " + digit + "。",
         ],
         excludedDigits: excluded,
       };
+    }
+    return null;
+  }
+
+  function hiddenSingleBlockers(unit) {
+    if (unit.type === "row") return "同列、同宫或同笼";
+    if (unit.type === "col") return "同行、同宫或同笼";
+    return "同行、同列或同笼";
+  }
+
+  function hiddenBlocker(puzzle, board, cell, digit) {
+    const r = Math.floor(cell / 9);
+    const c = cell % 9;
+    const b = BOX_OF[cell];
+    const cage = puzzle.cages[puzzle.cellCage[cell]];
+    const groups = [
+      { cells: ROWS[r], label: "同行" },
+      { cells: COLS[c], label: "同列" },
+      { cells: BOXES[b], label: "同宫" },
+      { cells: cage.cells, label: "同笼" },
+    ];
+    for (const group of groups) {
+      for (const peer of group.cells) {
+        if (peer !== cell && board[peer] === digit) {
+          return { cell: peer, label: group.label };
+        }
+      }
     }
     return null;
   }
@@ -306,6 +336,13 @@
     found.sort((a, b) => a.emptyCount - b.emptyCount);
     const { unit, digit, cell } = found[0];
     const otherEmpty = unit.cells.filter((c) => !board[c] && c !== cell);
+    const blockers = hiddenSingleBlockers(unit);
+    const blockerDetails = otherEmpty.map((other) => {
+      const blocker = hiddenBlocker(puzzle, board, other, digit);
+      return blocker
+        ? coord(other) + " 被" + blocker.label + "的 " + digit + "（" + coord(blocker.cell) + "）挡住"
+        : coord(other) + " 的候选里也没有 " + digit;
+    });
     return {
       kind: "hidden-single",
       rank: 20,
@@ -320,7 +357,9 @@
         unitLabel(unit) +
         "还没有 " +
         digit +
-        "。检查这一单元剩下的空格，它们都因为同列、同宫或同笼已有 " +
+        "。检查这一单元剩下的空格，它们都因为各自的" +
+        blockers +
+        "已有 " +
         digit +
         " 而被排除，只有 " +
         coord(cell) +
@@ -328,7 +367,13 @@
       steps: [
         unitLabel(unit) + "中尚未出现数字 " + digit + "。",
         otherEmpty.length
-          ? "其余 " + otherEmpty.length + " 个空格都无法接受 " + digit + "（同列、同宫或同笼已经占用了它）。"
+          ? "其余 " +
+            otherEmpty.length +
+            " 个空格都无法接受 " +
+            digit +
+            "：" +
+            blockerDetails.join("；") +
+            "。"
           : "这一单元只剩一个空格。",
         "所以 " + digit + " 在这个单元里的唯一去处就是 " + coord(cell) + "。",
       ],
@@ -417,13 +462,17 @@
         pick.analysis.empty.length +
         " 格。" +
         (fixedText ? fixedText + " " : "") +
-        "把所有符合总和且不重复的剩余填法都列出来后，这一格始终都是 " +
+        "检查所有满足总和、笼内不重复，并且避开同行、同列、同宫冲突的摆法后，这一格始终都是 " +
         pick.digit +
         "。",
       steps: [
         "这个笼子的总和是 " + cage.sum + "，笼内数字不能重复。",
         (fixedText ? fixedText + " " : "") +
-          "满足条件的填法共有 " + pick.analysis.count + " 种；剩余组合包括 " + comboText + "。",
+          "满足总和、笼内不重复，并且避开同行、同列、同宫冲突的摆法共有 " +
+            pick.analysis.count +
+            " 种；剩余组合包括 " +
+            comboText +
+            "。",
         "逐种检查后，" + coord(pick.cell) + " 在每一种填法里都是 " + pick.digit + "。",
       ],
       combos: pick.analysis.combinations,
@@ -597,47 +646,424 @@
     return results;
   }
 
-  function lookaheadHint(puzzle, board, candidates) {
-    let bestCell = -1;
-    let bestMask = 0;
-    let bestCount = 10;
-    for (let cell = 0; cell < 81; cell++) {
-      if (board[cell]) continue;
-      const n = popcount(candidates[cell]);
-      if (n > 0 && n < bestCount) {
-        bestCount = n;
-        bestCell = cell;
-        bestMask = candidates[cell];
+  /**
+   * One propagation pass used by the what-if explainer.  This is deliberately
+   * stricter than cageAnalysis(): it works with a live domain mask for every
+   * cell and keeps applying naked singles, hidden singles and cage-sum
+   * filtering until one of them fails.  A failure is a real contradiction for
+   * the assumed value, so the resulting explanation is not a guess.
+   */
+  function cageProbeAssignments(puzzle, cage, values, domains, arrangementCap) {
+    const fixedDigits = [];
+    const empty = [];
+    let fixedSum = 0;
+    for (const cell of cage.cells) {
+      if (values[cell]) {
+        fixedDigits.push(values[cell]);
+        fixedSum += values[cell];
+      } else {
+        empty.push(cell);
       }
     }
-    if (bestCell < 0) return null;
-    // The puzzle is verified unique, and entries are checked before they land
-    // on the board, so the solution value is the sole surviving candidate.
-    const digit = puzzle.solution[bestCell];
-    const others = maskDigits(bestMask).filter((d) => d !== digit);
+    if (new Set(fixedDigits).size !== fixedDigits.length) return null;
+    const remaining = cage.sum - fixedSum;
+    if (!empty.length) {
+      return remaining === 0
+        ? { empty, fixedDigits, fixedSum, remaining, count: 1, unions: new Map(), combinations: [], capped: false }
+        : null;
+    }
+    const n = empty.length;
+    const minPossible = (n * (n + 1)) / 2;
+    const maxPossible = (n * (19 - n)) / 2;
+    if (remaining < minPossible || remaining > maxPossible) return null;
+
+    const unions = new Map(empty.map((cell) => [cell, 0]));
+    const combinations = new Set();
+    const rowUsed = new Array(9).fill(0);
+    const colUsed = new Array(9).fill(0);
+    const boxUsed = new Array(9).fill(0);
+    for (let i = 0; i < 81; i++) {
+      if (!values[i]) continue;
+      const bit = BITS[values[i]];
+      rowUsed[Math.floor(i / 9)] |= bit;
+      colUsed[i % 9] |= bit;
+      boxUsed[BOX_OF[i]] |= bit;
+    }
+    let cageUsed = 0;
+    for (const d of fixedDigits) cageUsed |= BITS[d];
+
+    const ordered = empty
+      .slice()
+      .sort((a, b) => popcount(domains[a]) - popcount(domains[b]));
+    const chosen = new Map();
+    let count = 0;
+    let capped = false;
+
+    function rec(k, sum) {
+      if (capped) return;
+      if (k === ordered.length) {
+        if (sum !== remaining) return;
+        count++;
+        if (count > arrangementCap) {
+          capped = true;
+          return;
+        }
+        const combo = [];
+        for (const cell of empty) {
+          const d = chosen.get(cell);
+          unions.set(cell, unions.get(cell) | BITS[d]);
+          combo.push(d);
+        }
+        combinations.add(combo.sort((a, b) => a - b).join("+"));
+        return;
+      }
+      const cell = ordered[k];
+      const r = Math.floor(cell / 9);
+      const c = cell % 9;
+      const b = BOX_OF[cell];
+      const left = ordered.length - k - 1;
+      const mask =
+        domains[cell] & ~cageUsed & ~rowUsed[r] & ~colUsed[c] & ~boxUsed[b];
+      for (const d of maskDigits(mask)) {
+        if (sum + d + left > remaining) continue;
+        if (sum + d + left * 9 < remaining) continue;
+        chosen.set(cell, d);
+        cageUsed |= BITS[d];
+        rowUsed[r] |= BITS[d];
+        colUsed[c] |= BITS[d];
+        boxUsed[b] |= BITS[d];
+        rec(k + 1, sum + d);
+        boxUsed[b] &= ~BITS[d];
+        colUsed[c] &= ~BITS[d];
+        rowUsed[r] &= ~BITS[d];
+        cageUsed &= ~BITS[d];
+        chosen.delete(cell);
+        if (capped) return;
+      }
+    }
+
+    rec(0, 0);
+    if (!count) return null;
     return {
-      kind: "lookahead",
-      rank: 90,
-      technique: "试探排除",
-      gear: "需要耐心",
-      cell: bestCell,
-      digit,
-      candidates: bestMask,
-      context: { unit: null, cage: puzzle.cellCage[bestCell], fullCages: [] },
-      title: "换一种思路：试试 " + coord(bestCell) + " = " + digit,
-      summary:
-        "当前没有一条简单规则能直接落子。这一格是候选数最少的空格；逐一代入后，只有 " +
-        digit +
-        " 还能完成整盘。",
-      steps: [
-        coord(bestCell) + " 目前有 " + bestCount + " 个候选：" + digitsLabel(maskDigits(bestMask)) + "。",
-        "把 " + maskDigits(bestMask).filter((d) => d !== digit).join("、") + " 依次代入，都会在后续笼子中产生矛盾。",
-        "最终只有 " + digit + " 能继续完成这道题。",
-      ],
-      isFallback: true,
-      excludedDigits: DIGITS.filter((d) => !(bestMask & BITS[d])),
-      otherCandidates: others,
+      empty,
+      fixedDigits,
+      fixedSum,
+      remaining,
+      count,
+      unions,
+      combinations: [...combinations],
+      capped,
     };
+  }
+
+  function probeContradictionText(contradiction, targetCage) {
+    if (!contradiction) return "后续推导无法继续";
+    if (contradiction.type === "domain") {
+      const after =
+        contradiction.source >= 0
+          ? "在 " + coord(contradiction.source) + " 填入 " + contradiction.digit + " 后，"
+          : "";
+      return after + coord(contradiction.cell) + " 已没有任何可填的数字";
+    }
+    if (contradiction.type === "unit") {
+      return unitLabel(contradiction.unit) + "里已经没有位置能放 " + contradiction.digit;
+    }
+    if (contradiction.type === "cage") {
+      const where =
+        targetCage && contradiction.cage.index === targetCage.index
+          ? "它所在的 " + contradiction.cage.sum + " 笼"
+          : "另一处和为 " + contradiction.cage.sum + " 的笼子";
+      return (
+        where +
+        "（" +
+        contradiction.cage.cells.map(coord).join("、") +
+        "）的剩余格已经凑不出所需的和"
+      );
+    }
+    if (contradiction.type === "cage-cell") {
+      const where =
+        targetCage && contradiction.cage.index === targetCage.index
+          ? "它所在的 " + contradiction.cage.sum + " 笼"
+          : "和为 " + contradiction.cage.sum + " 的笼子";
+      return where + "里的 " + coord(contradiction.cell) + " 已没有可选数字";
+    }
+    if (contradiction.type === "value") {
+      return coord(contradiction.cell) + " 与已填的 " + contradiction.digit + " 冲突";
+    }
+    if (contradiction.type === "candidate") {
+      return coord(contradiction.cell) + " 本来就不能填 " + contradiction.digit;
+    }
+    return "后续推导无法继续";
+  }
+
+  function describeProbeTrace(trace) {
+    const placements = trace.filter((entry) => entry.kind !== "assume");
+    if (!placements.length) return "";
+    const shown =
+      placements.length <= 4
+        ? placements
+        : placements.slice(0, 2).concat(placements.slice(-2));
+    const labels = shown.map((entry) => coord(entry.cell) + "=" + entry.digit);
+    if (placements.length <= 4) return labels.join("、");
+    return labels.slice(0, 2).join("、") + "……" + labels.slice(2).join("、");
+  }
+
+  function probeAssumption(puzzle, board, candidates, assumedCell, assumedDigit, arrangementCap) {
+    const assumedBit = BITS[assumedDigit];
+    if (!(candidates[assumedCell] & assumedBit)) {
+      return {
+        ok: false,
+        trace: [],
+        contradiction: { type: "candidate", cell: assumedCell, digit: assumedDigit },
+      };
+    }
+    const values = board.slice();
+    const domains = candidates.slice();
+    const trace = [];
+    let contradiction = null;
+
+    function fail(reason) {
+      contradiction = reason;
+      return false;
+    }
+
+    function place(cell, digit, reason) {
+      if (values[cell] === digit) return true;
+      if (values[cell]) {
+        return fail({ type: "value", cell, digit, source: cell });
+      }
+      const bit = BITS[digit];
+      if (!(domains[cell] & bit)) {
+        return fail({ type: "candidate", cell, digit });
+      }
+      values[cell] = digit;
+      domains[cell] = 0;
+      const cage = puzzle.cages[puzzle.cellCage[cell]];
+      const touched = new Set([...PEERS[cell], ...cage.cells]);
+      for (const peer of touched) {
+        if (peer === cell || values[peer]) continue;
+        if (!(domains[peer] & bit)) continue;
+        domains[peer] &= ~bit;
+        if (!domains[peer]) {
+          return fail({ type: "domain", cell: peer, digit, source: cell });
+        }
+      }
+      if (reason) trace.push(Object.assign({ cell, digit }, reason));
+      return true;
+    }
+
+    if (!place(assumedCell, assumedDigit, null)) {
+      return { ok: false, trace, contradiction };
+    }
+
+    let changed = true;
+    let guard = 0;
+    while (changed && guard++ < 80) {
+      changed = false;
+
+      for (let cell = 0; cell < 81; cell++) {
+        if (values[cell]) continue;
+        if (domains[cell] === 0) {
+          return {
+            ok: false,
+            trace,
+            contradiction: { type: "domain", cell, digit: 0, source: -1 },
+          };
+        }
+        if (popcount(domains[cell]) === 1) {
+          const digit = maskDigits(domains[cell])[0];
+          if (!place(cell, digit, { kind: "naked" })) {
+            return { ok: false, trace, contradiction };
+          }
+          changed = true;
+        }
+      }
+
+      for (const unit of UNITS) {
+        for (const digit of DIGITS) {
+          if (unitContainsDigit(values, unit.cells, digit)) continue;
+          const spots = [];
+          for (const cell of unit.cells) {
+            if (!values[cell] && domains[cell] & BITS[digit]) spots.push(cell);
+          }
+          if (!spots.length) {
+            return {
+              ok: false,
+              trace,
+              contradiction: { type: "unit", unit, digit },
+            };
+          }
+          if (spots.length === 1) {
+            if (!place(spots[0], digit, { kind: "hidden", unit })) {
+              return { ok: false, trace, contradiction };
+            }
+            changed = true;
+          }
+        }
+      }
+
+      for (const cage of puzzle.cages) {
+        const result = cageProbeAssignments(
+          puzzle,
+          cage,
+          values,
+          domains,
+          arrangementCap
+        );
+        if (!result) {
+          return {
+            ok: false,
+            trace,
+            contradiction: { type: "cage", cage, values, domains },
+          };
+        }
+        if (result.capped) continue;
+        for (const cell of result.empty) {
+          const allowed = domains[cell] & (result.unions.get(cell) || 0);
+          if (!allowed) {
+            return {
+              ok: false,
+              trace,
+              contradiction: { type: "cage-cell", cage, cell },
+            };
+          }
+          if (allowed !== domains[cell]) {
+            domains[cell] = allowed;
+            changed = true;
+          }
+        }
+      }
+    }
+
+    return { ok: true, trace, values, domains };
+  }
+
+  function whatIfBranchText(puzzle, board, assumedCell, assumedDigit, outcome) {
+    const cage = puzzle.cages[puzzle.cellCage[assumedCell]];
+    const assumedBoard = board.slice();
+    assumedBoard[assumedCell] = assumedDigit;
+    const assumedCandidates = baseCandidates(puzzle, assumedBoard);
+    const cageDetails = cageProbeAssignments(
+      puzzle,
+      cage,
+      assumedBoard,
+      assumedCandidates,
+      50000
+    );
+    let text = "假设 " + coord(assumedCell) + " = " + assumedDigit + "。";
+
+    if (!cageDetails) {
+      return text + "它所在的 " + cage.sum + " 笼在剩余候选下没有合法组合，直接矛盾。";
+    }
+    const combos = cageDetails.combinations.slice(0, 3);
+    if (combos.length) {
+      text +=
+        "它所在的 " +
+        cage.sum +
+        " 笼还剩 " +
+        cageDetails.empty.length +
+        " 格，需要凑 " +
+        cageDetails.remaining +
+        "；当前候选下的组合" +
+        (cageDetails.capped ? "很多，例如" : "是") +
+        " " +
+        combos.join("、") +
+        (cageDetails.capped || cageDetails.combinations.length <= 3
+          ? ""
+          : " 等 " + cageDetails.combinations.length + " 种") +
+        "。";
+    }
+
+    const traceText = describeProbeTrace(outcome.trace);
+    if (traceText) text += "继续推导会得到 " + traceText + "。";
+    text +=
+      "最终" +
+      probeContradictionText(outcome.contradiction, cage) +
+      "，所以 " +
+      assumedDigit +
+      " 被排除。";
+    return text;
+  }
+
+  function whatIfHint(puzzle, board, candidates) {
+    const cells = [];
+    for (let cell = 0; cell < 81; cell++) {
+      if (board[cell]) continue;
+      const count = popcount(candidates[cell]);
+      if (count >= 2) cells.push({ cell, count });
+    }
+    cells.sort((a, b) => a.count - b.count || a.cell - b.cell);
+
+    for (const entry of cells) {
+      const digits = maskDigits(candidates[entry.cell]);
+      const outcomes = digits.map((digit) => ({
+        digit,
+        outcome: probeAssumption(
+          puzzle,
+          board,
+          candidates,
+          entry.cell,
+          digit,
+          50000
+        ),
+      }));
+      const survivors = outcomes.filter((item) => item.outcome.ok);
+      if (survivors.length !== 1) continue;
+      const forced = survivors[0];
+      const branchOutcomes = outcomes.filter((item) => item !== forced);
+      const branches = branchOutcomes.map((item) => ({
+        digit: item.digit,
+        text: whatIfBranchText(puzzle, board, entry.cell, item.digit, item.outcome),
+        contradiction: item.outcome.contradiction,
+      }));
+      const eliminatedDisplay = branchOutcomes.map((item) => item.digit);
+      const eliminatedPhrase =
+        eliminatedDisplay.length === 1
+          ? eliminatedDisplay[0] + " 会造成矛盾"
+          : eliminatedDisplay.join("、") + " 都会造成矛盾";
+      const remainingPhrase =
+        branchOutcomes.length === 1
+          ? "另一个候选已被排除"
+          : "其余 " + branchOutcomes.length + " 个候选都已被排除";
+      const steps = [
+        coord(entry.cell) + " 目前有 " + digits.length + " 个候选：" + digitsLabel(digits) + "。",
+        ...branches.map((branch) => branch.text),
+        "假设 " +
+          forced.digit +
+          " 时没有推出任何矛盾；" +
+          remainingPhrase +
+          "，因此 " +
+          coord(entry.cell) +
+          " 只能是 " +
+          forced.digit +
+          "。",
+      ];
+      return {
+        kind: "lookahead",
+        rank: 90,
+        technique: "假设排除",
+        gear: "逐项验证",
+        cell: entry.cell,
+        digit: forced.digit,
+        candidates: candidates[entry.cell],
+        context: { unit: null, cage: puzzle.cellCage[entry.cell], fullCages: [] },
+        title: "分情况验证：" + coord(entry.cell) + " 只能填 " + forced.digit,
+        summary:
+          "当前没有单步规则能直接落子。把这一格的 " +
+          digits.length +
+          " 个候选逐个假设并继续推导，" +
+          eliminatedPhrase +
+          "，只有 " +
+          forced.digit +
+          " 留下来。",
+        steps,
+        isFallback: true,
+        excludedDigits: DIGITS.filter((d) => !(candidates[entry.cell] & BITS[d])),
+        otherCandidates: branchOutcomes.map((item) => item.digit),
+        branches,
+      };
+    }
+    return null;
   }
 
   function findHint(puzzle, board) {
@@ -651,9 +1077,7 @@
     const cage = cageSingleHint(puzzle, board, candidates);
     if (cage) hints.push(cage);
     if (!hints.length) {
-      const fallback = lookaheadHint(puzzle, board, candidates);
-      if (fallback) return fallback;
-      return null;
+      return whatIfHint(puzzle, board, candidates);
     }
     hints.sort((a, b) => a.rank - b.rank);
     return hints[0];
