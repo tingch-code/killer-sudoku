@@ -139,7 +139,10 @@
     solved: false,
     hint: null,
     hintStale: false,
+    analyzing: false,
   };
+  let analysisTimer = 0;
+  let analysisToken = 0;
 
   let store = readStore();
 
@@ -837,6 +840,23 @@
       return;
     }
 
+    if (state.analyzing) {
+      ui.hintIdle.hidden = true;
+      ui.hintResult.hidden = false;
+      ui.hintResult.innerHTML =
+        '<div class="hint-analyzing" role="status" aria-live="polite">' +
+        '<span class="hint-analyzing__spinner" aria-hidden="true"></span>' +
+        "<h3>正在分析这一步</h3>" +
+        "<p>教练正在检查候选、笼子组合和分情况验证，难题可能需要一点时间。</p>" +
+        "</div>";
+      ui.coachState.innerHTML = "<i></i> 分析中";
+      ui.hintBtn.disabled = true;
+      ui.quickHintBtn.disabled = true;
+      ui.hintBtnLabel.textContent = "分析中…";
+      ui.coachFootnote.textContent = "正在逐项验证，请稍候";
+      return;
+    }
+
     ui.hintBtn.disabled = false;
     ui.quickHintBtn.disabled = false;
 
@@ -1033,6 +1053,9 @@
     state.undoStack = [];
     state.hint = null;
     state.hintStale = false;
+    state.analyzing = false;
+    analysisToken++;
+    window.clearTimeout(analysisTimer);
     window.clearTimeout(completionTimer);
     ui.completionDialog.close();
     ui.board.classList.remove("is-celebrating");
@@ -1394,45 +1417,62 @@
       return;
     }
 
-    const hint = E.findHint(state.puzzle, state.board);
-    if (!hint) {
-      if (E.isSolved(state.puzzle, state.board)) finishPuzzle();
-      else showToast("暂时找不到下一步，试试点选其他格子看看。");
-      return;
-    }
-
-    state.hint = hint;
+    if (state.analyzing) return;
+    const targetPuzzle = state.puzzle;
+    state.hint = null;
     state.hintStale = false;
-    state.hintsUsed++;
-    state.selected = hint.cell;
-    // The coach is pointing at a concrete digit; make a tap on the number pad
-    // enter it rather than silently toggling a candidate note.
-    state.noteMode = false;
-    pushLog(
-      "coach",
-      "教练 · " + hint.technique,
-      coord(hint.cell) + " = " + hint.digit + "。" + hint.summary,
-      { formula: hint.equation }
-    );
-    state.selected = hint.cell;
-    updateAllCells();
-    paintBoard();
-    renderSelectionReadout();
-    renderStats();
+    state.analyzing = true;
     renderCoach();
-    saveCurrent();
+    const token = ++analysisToken;
+    window.clearTimeout(analysisTimer);
 
-    const stackedLayout = window.matchMedia
-      ? window.matchMedia("(max-width: 940px)").matches
-      : window.innerWidth <= 940;
-    const shouldRevealCoach =
-      !isElementVisible(ui.coachCard) || (stackedLayout && source !== "coach");
-    if (shouldRevealCoach) {
-      ui.coachCard.scrollIntoView({
-        behavior: prefersReducedMotion() ? "auto" : "smooth",
-        block: "start",
-      });
-    }
+    // Yield one frame so the loading state can paint before the synchronous
+    // reasoning engine runs, which can take around a second on the hardest
+    // what-if boards.
+    analysisTimer = window.setTimeout(() => {
+      if (token !== analysisToken || state.puzzle !== targetPuzzle) return;
+      const hint = E.findHint(state.puzzle, state.board);
+      state.analyzing = false;
+      if (!hint) {
+        renderCoach();
+        if (E.isSolved(state.puzzle, state.board)) finishPuzzle();
+        else showToast("暂时找不到下一步，试试点选其他格子看看。");
+        return;
+      }
+
+      state.hint = hint;
+      state.hintStale = false;
+      state.hintsUsed++;
+      state.selected = hint.cell;
+      // The coach is pointing at a concrete digit; make a tap on the number pad
+      // enter it rather than silently toggling a candidate note.
+      state.noteMode = false;
+      pushLog(
+        "coach",
+        "教练 · " + hint.technique,
+        coord(hint.cell) + " = " + hint.digit + "。" + hint.summary,
+        { formula: hint.equation }
+      );
+      state.selected = hint.cell;
+      updateAllCells();
+      paintBoard();
+      renderSelectionReadout();
+      renderStats();
+      renderCoach();
+      saveCurrent();
+
+      const stackedLayout = window.matchMedia
+        ? window.matchMedia("(max-width: 940px)").matches
+        : window.innerWidth <= 940;
+      const shouldRevealCoach =
+        !isElementVisible(ui.coachCard) || (stackedLayout && source !== "coach");
+      if (shouldRevealCoach) {
+        ui.coachCard.scrollIntoView({
+          behavior: prefersReducedMotion() ? "auto" : "smooth",
+          block: "start",
+        });
+      }
+    }, 45);
   }
 
   function isElementVisible(element) {

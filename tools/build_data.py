@@ -31,6 +31,12 @@ IDS = {
     "归鸟": "homing",
     "云海": "cloudsea",
     "极光": "aurora",
+    "夜航": "night",
+    "霜林": "frost",
+    "石阶": "stairs",
+    "暮色": "dusk",
+    "长河": "river",
+    "回声": "echo",
 }
 
 
